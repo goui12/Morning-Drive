@@ -66,7 +66,7 @@ public final class MonitorService extends Service {
             else if(SystemClock.elapsedRealtime()-lastAttempt>2000) {
                 lastAttempt=SystemClock.elapsedRealtime();
                 Config.status(this,"Departure pending until Google Maps opens.");
-                try { startActivity(new Intent(this,GateActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_NO_ANIMATION)); }
+                try { startActivity(GateActivity.launchIntent(this)); }
                 catch(RuntimeException e) { Config.status(this,"Automatic launch blocked. Tap Start navigation below."); }
             }
         } else if(v.status.toLowerCase(java.util.Locale.ROOT).contains("pending")) {
@@ -84,7 +84,7 @@ public final class MonitorService extends Service {
             .setContentIntent(settings).setOngoing(true).setOnlyAlertOnce(true)
             .setVisibility(Notification.VISIBILITY_PRIVATE).setCategory(Notification.CATEGORY_SERVICE);
         if(pending) {
-            PendingIntent go=PendingIntent.getActivity(this,11,new Intent(this,GateActivity.class),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+            PendingIntent go=PendingIntent.getActivity(this,11,GateActivity.launchIntent(this),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
             n.addAction(new Notification.Action.Builder(null,"Start navigation",go).build());
         }
         return n.build();

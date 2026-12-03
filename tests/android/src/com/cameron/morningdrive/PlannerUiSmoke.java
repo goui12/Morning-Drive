@@ -14,6 +14,7 @@ import android.widget.TextView;
 import android.widget.TimePicker;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
@@ -30,7 +31,7 @@ final class PlannerUiSmoke {
     }
 
     private <T> T onUi(Callable<T> action) throws Exception {
-        long deadline=SystemClock.elapsedRealtime()+8000;
+        long deadline=SystemClock.elapsedRealtime()+25000;
         while(true) {
             instrumentation.waitForIdleSync();
             FutureTask<T> task=new FutureTask<>(action);
@@ -61,13 +62,17 @@ final class PlannerUiSmoke {
         MissingControl(String label) { super("Missing control: "+label); }
     }
     private View control(String label,Predicate<View> predicate) {
-        // Dialogs have their own decor views. Only the focused window can receive the tap.
-        for(View window:WindowInspector.getGlobalWindowViews()) {
-            if(!window.hasWindowFocus()) continue;
+        // Inspect the newest visible decor. System window focus may lag the resumed
+        // activity or dialog on a software-rendered emulator.
+        List<View> windows=WindowInspector.getGlobalWindowViews();
+        for(int i=windows.size()-1;i>=0;i--) {
+            View window=windows.get(i);
+            if(!window.isShown() || window.getWindowVisibility()!=View.VISIBLE) continue;
             View found=match(window,predicate);
             if(found!=null) return found;
+            throw new MissingControl(label+" in "+window.getClass().getSimpleName()+" ("+((android.view.WindowManager.LayoutParams)window.getLayoutParams()).getTitle()+")");
         }
-        throw new MissingControl(label);
+        throw new MissingControl(label+" ("+windows.size()+" decor views, none visible)");
     }
 
     private static boolean labeled(View view,String label) {
